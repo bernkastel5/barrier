@@ -3,17 +3,20 @@ package com.example.barrier;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -32,6 +35,8 @@ public class MainActivity extends AppCompatActivity {
     private Button toggleMonitor;
     private RecyclerView list;
     private AppListAdapter adapter;
+    private boolean accessibilitySkipped = false;
+    private boolean batteryRequested = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +103,8 @@ public class MainActivity extends AppCompatActivity {
         sb.append("Разрешения:\n");
         sb.append(overlay ? "✓ " : "✗ ").append("Наложение поверх окон\n");
         sb.append(usage ? "✓ " : "✗ ").append("Доступ к использованию\n");
+        sb.append(isAccessibilityServiceEnabled() ? "✓ " : "○ ")
+                .append("Спец. возможности (необязательно)\n");
         sb.append("Мониторинг: ").append(running ? "включён" : "выключен");
         statusText.setText(sb.toString());
 
@@ -112,18 +119,57 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openPermissionSettings() {
+        // Open one settings screen at a time; onResume() refreshes the status
+        // when the user returns, so repeated taps walk through what is missing.
         if (!Settings.canDrawOverlays(this)) {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName())));
+            return;
         }
         if (!isUsageAccessGranted()) {
             startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+            return;
         }
-        // Accessibility is optional but gives faster, more reliable detection.
-        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        // Keep the monitor alive: disable battery optimization for this app.
-        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                Uri.parse("package:" + getPackageName())));
+        if (!isAccessibilityServiceEnabled() && !accessibilitySkipped) {
+            showAccessibilityGuidance();
+            return;
+        }
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())
+                && !batteryRequested) {
+            batteryRequested = true;
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+                return;
+            } catch (Exception ignored) {
+                // Fall through to the completion toast.
+            }
+        }
+        Toast.makeText(this, R.string.all_permissions_set, Toast.LENGTH_LONG).show();
+    }
+
+    private boolean isAccessibilityServiceEnabled() {
+        String enabled = Settings.Secure.getString(getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (enabled == null) return false;
+        ComponentName component = new ComponentName(this, BarrierAccessibilityService.class);
+        return enabled.contains(component.flattenToString())
+                || enabled.contains(component.flattenToShortString());
+    }
+
+    private void showAccessibilityGuidance() {
+        // Android 13+ gates accessibility for sideloaded apps behind a
+        // "restricted settings" toggle in App info. Explain that extra step
+        // and let the user skip it: UsageStats polling alone is enough to run.
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.accessibility_dialog_title)
+                .setMessage(R.string.accessibility_dialog_message)
+                .setPositiveButton(R.string.accessibility_open_settings, (dialog, which) ->
+                        startActivity(new Intent(Settings.ACCEPT_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton(R.string.accessibility_skip, (dialog, which) ->
+                        accessibilitySkipped = true)
+                .show();
     }
 
     private void toggleMonitoring() {
