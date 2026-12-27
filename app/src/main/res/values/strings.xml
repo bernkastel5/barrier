@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Барьер</string>
+
+    <string name="accessibility_label">Барьер — осознанное открытие приложений</string>
+    <string name="accessibility_description">Служба перехватывает момент открытия отмеченных приложений и показывает форму-барьер, чтобы вы осознанно решили, стоит ли их открывать.</string>
+
+    <string name="monitor_notification">Мониторинг приложений включён</string>
+
+    <string name="button_toggle_monitor">Запустить мониторинг</string>
+    <string name="button_permissions">Настроить разрешения</string>
+    <string name="grant_permissions_first">Сначала выдайте разрешения: наложение поверх окон и доступ к использованию.</string>
+    <string name="main_hint">Отметьте приложения, которые нужно ограждать барьером. При попытке открыть отмеченное приложение появится форма из трёх полей.</string>
+
+    <string name="barrier_title">Барьер</string>
+    <string name="barrier_subtitle">Прежде чем открыть приложение, ответьте на три вопроса. Это просто пауза для размышления — содержимое не проверяется.</string>
+    <string name="hint_goal">Цель открытия</string>
+    <string name="hint_time">Время планируемого сеанса</string>
+    <string name="hint_done">Критерии завершения</string>
+    <string name="button_open">Открыть</string>
+    <string name="barrier_note">Приложение не проверяет, что вы написали. Барьер лишь заставляет задуматься, действительно ли нужно открывать это сейчас.</string>
+    <string name="accessibility_dialog_title">Специальные возможности (необязательно)</string>
+    <string name="accessibility_dialog_message">Мониторинг работает и без этого шага — через статистику использования, с небольшой задержкой. Служба доступности лишь делает перехват быстрее.\n\nЕсли при включении Android пишет «доступ ограничен» (Android 13+ так ограничивает приложения вне Google Play): откройте Настройки → Приложения → Барьер → меню ⋮ в правом верхнем углу → «Разрешить ограниченные настройки», затем возвращайтесь сюда и включайте службу.</string>
+    <string name="accessibility_open_settings">Открыть настройки</string>
+    <string name="accessibility_skip">Пропустить</string>
+    <string name="all_permissions_set">Основные разрешения уже выданы</string>
+</resources>
