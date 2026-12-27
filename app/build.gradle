@@ -14,8 +14,27 @@ android {
         versionName '1.0'
     }
 
+    signingConfigs {
+        // Stable key committed to the repo (signing/barrier.keystore): every CI
+        // build signs with the SAME key, so Android accepts updates in place.
+        // Without this, each ephemeral runner generates a fresh debug key and
+        // Android refuses the update ("conflicting signatures") unless the app
+        // is uninstalled first.
+        stable {
+            storeFile rootProject.file('signing/barrier.keystore')
+            storeType 'PKCS12'
+            storePassword project.property('signingStorePassword').toString()
+            keyAlias project.property('signingKeyAlias').toString()
+            keyPassword project.property('signingKeyPassword').toString()
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
         release {
+            signingConfig signingConfigs.stable
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

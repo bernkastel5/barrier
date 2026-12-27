@@ -75,9 +75,11 @@ public class MainActivity extends AppCompatActivity {
         Set<String> marked = Prefs.getMarked(this);
         String self = getPackageName();
         List<AppListAdapter.AppInfo> infos = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (ResolveInfo ri : ris) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(self)) continue;
+            // Skip ourselves and duplicate launcher entries of the same app.
+            if (pkg.equals(self) || !seen.add(pkg)) continue;
             CharSequence label = ri.loadLabel(pm);
             android.graphics.drawable.Drawable icon = ri.loadIcon(pm);
             infos.add(new AppListAdapter.AppInfo(pkg, label, icon, marked.contains(pkg)));
