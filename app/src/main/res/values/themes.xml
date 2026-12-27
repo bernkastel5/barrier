@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.Barrier" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryVariant">@color/primary_dark</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+    </style>
+
+    <style name="Theme.Barrier.Barrier" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/barrier_bg</item>
+        <item name="android:colorBackground">@color/barrier_bg</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="android:statusBarColor">@color/barrier_bg</item>
+    </style>
+</resources>
