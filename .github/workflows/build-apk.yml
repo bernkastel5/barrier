@@ -1,0 +1,57 @@
+name: Build APK
+
+on:
+  push:
+    branches: [arena/aaedcfcb-barrier]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept licenses and install SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Point the build at the SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Build debug APK
+        uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: '8.6'
+          arguments: ':app:assembleDebug'
+
+      - name: Commit the built APK back to the repo
+        # Pushed with [skip ci] so this commit does not re-trigger the workflow.
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk app-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app-debug.apk
+          git commit -m "build: add debug APK [skip ci]" || echo "no changes"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Upload artifact (for environments with artifact access)
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
