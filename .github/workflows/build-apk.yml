@@ -8,37 +8,49 @@ on:
 permissions:
   contents: write
 
+env:
+  ANDROID_HOME: ${{ runner.temp }}/android-sdk
+  BUILD_LOG: ${{ runner.temp }}/build.log
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses and install SDK packages
+      - name: Install Android SDK (manual, no third-party action)
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Point the build at the SDK
-        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" 2>&1 | tee -a "$BUILD_LOG"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build debug APK
-        uses: gradle/gradle-build-action@v3
-        with:
-          gradle-version: '8.6'
-          arguments: ':app:assembleDebug'
+        run: |
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.6-bin.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          /tmp/gradle-8.6/bin/gradle :app:assembleDebug --console=plain 2>&1 | tee -a "$BUILD_LOG"
+
+      - name: Publish build log on failure
+        if: failure()
+        run: |
+          if [ -f "$BUILD_LOG" ]; then cp "$BUILD_LOG" build-failure.log; else echo "no build log captured" > build-failure.log; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f build-failure.log
+          git commit -m "ci: build failure log [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
 
       - name: Commit the built APK back to the repo
         # Pushed with [skip ci] so this commit does not re-trigger the workflow.
