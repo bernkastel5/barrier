@@ -166,7 +166,7 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle(R.string.accessibility_dialog_title)
                 .setMessage(R.string.accessibility_dialog_message)
                 .setPositiveButton(R.string.accessibility_open_settings, (dialog, which) ->
-                        startActivity(new Intent(Settings.ACCEPT_ACCESSIBILITY_SETTINGS)))
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 .setNegativeButton(R.string.accessibility_skip, (dialog, which) ->
                         accessibilitySkipped = true)
                 .show();
